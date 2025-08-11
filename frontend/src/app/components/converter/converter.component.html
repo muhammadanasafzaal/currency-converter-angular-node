@@ -1,0 +1,141 @@
+<!-- Loading overlay -->
+<div class="loading-overlay" *ngIf="loading" aria-busy="true" aria-label="Loading">
+  <div class="loading-content">
+    <mat-progress-spinner mode="indeterminate" diameter="60" color="primary"></mat-progress-spinner>
+    <p class="loading-text">Converting...</p>
+  </div>
+</div>
+
+<div *ngIf="!loading" class="converter-container">
+  <!-- Header -->
+  <div class="app-header">
+    <mat-icon class="header-icon">currency_exchange</mat-icon>
+    <h1>Currency Converter</h1>
+    <p>Real-time exchange rates</p>
+  </div>
+
+  <!-- Main Card -->
+  <mat-card class="converter-card">
+    <mat-card-content>
+      <form (submit)="convert(); $event.preventDefault()" novalidate>
+        
+        <!-- Amount -->
+        <mat-form-field appearance="outline" class="amount-field">
+          <mat-label>Amount</mat-label>
+          <input
+            matInput
+            type="number"
+            [(ngModel)]="amount"
+            name="amount"
+            min="0.01"
+            step="any"
+            required
+            placeholder="0.00"
+          />
+          <mat-icon matPrefix>attach_money</mat-icon>
+          <mat-error *ngIf="amount !== null && amount <= 0">Enter valid amount</mat-error>
+        </mat-form-field>
+
+        <!-- Currency Row -->
+        <div class="currency-row">
+          <mat-form-field appearance="outline">
+            <mat-label>From</mat-label>
+            <mat-select [(ngModel)]="fromCurrency" name="from" required>
+              <mat-option *ngFor="let key of currencies | keyvalue" [value]="key.key">
+                {{ key.key }} ({{ key.value.symbol }})
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <button
+            type="button"
+            mat-fab
+            color="primary"
+            class="swap-button"
+            (click)="swapCurrencies()"
+            [disabled]="loading"
+          >
+            <mat-icon>swap_horiz</mat-icon>
+          </button>
+
+          <mat-form-field appearance="outline">
+            <mat-label>To</mat-label>
+            <mat-select [(ngModel)]="toCurrency" name="to" required>
+              <mat-option *ngFor="let key of currencies | keyvalue" [value]="key.key">
+                {{ key.key }} ({{ key.value.symbol }})
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <!-- Convert Button -->
+        <button
+          mat-raised-button
+          color="primary"
+          type="submit"
+          class="convert-button"
+          [disabled]="loading || !amount || amount <= 0 || fromCurrency === toCurrency"
+        >
+          <mat-icon>calculate</mat-icon>
+          Convert
+        </button>
+
+        <!-- Warning -->
+        <div *ngIf="fromCurrency === toCurrency" class="warning">
+          <mat-icon>warning</mat-icon>
+          Select different currencies
+        </div>
+      </form>
+
+      <!-- Result -->
+      <div *ngIf="result !== null" class="result-card">
+        <div class="result-content">
+          <div class="conversion-display">
+            <span class="from-amount">{{ amount | number : '1.2-4' }} {{ fromCurrency }}</span>
+            <mat-icon>arrow_forward</mat-icon>
+            <span class="to-amount">{{ result | number : '1.2-4' }} {{ toCurrency }}</span>
+          </div>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- History -->
+  <mat-card class="history-card">
+    <mat-card-header>
+      <div class="history-title">
+        <mat-icon>history</mat-icon>
+        <mat-card-title>History</mat-card-title>
+      </div>
+      <button
+        mat-stroked-button
+        color="warn"
+        (click)="clearHistory()"
+        [disabled]="conversionHistory.length === 0"
+      >
+        <mat-icon>delete</mat-icon>
+        Clear
+      </button>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div *ngIf="conversionHistory.length === 0" class="empty-state">
+        <mat-icon>schedule</mat-icon>
+        <p>No conversions yet</p>
+      </div>
+
+      <mat-list *ngIf="conversionHistory.length > 0" class="history-list">
+        <mat-list-item *ngFor="let record of conversionHistory; trackBy: trackByTimestamp">
+          <mat-icon matListIcon>swap_horiz</mat-icon>
+          <div class="history-content">
+            <div class="conversion">
+              {{ record.amount | number : '1.2-4' }} {{ record.from }} →
+              {{ record.result | number : '1.2-4' }} {{ record.to }}
+            </div>
+            <div class="timestamp">{{ record.timestamp | date : 'short' }}</div>
+          </div>
+        </mat-list-item>
+      </mat-list>
+    </mat-card-content>
+  </mat-card>
+</div>
